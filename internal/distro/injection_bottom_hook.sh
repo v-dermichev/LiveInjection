@@ -5,11 +5,16 @@ PATH=/ventoy/busybox:$PATH
 datadir=$(ls -1 / | grep live_injection_)
 
 [ -f /$datadir/done ] && exit 0
-echo $0 > /$datadir/done
+echo $* > /$datadir/done
 
 . $datadir/distro/functions.sh
 
 vroot=/root
 
-chown_for_live "/$datadir/sysroot" $vroot
-cp -a /$datadir/sysroot/* $vroot/
+
+
+
+if [ -d $vroot/etc ]; then
+    chown_for_live "/$datadir/sysroot" $vroot
+    cp -a /$datadir/sysroot/* $vroot/
+fi
