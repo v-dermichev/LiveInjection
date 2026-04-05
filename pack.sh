@@ -9,17 +9,22 @@ tmpdir=__tmp__
 workdir=live_injection_7ed136ec_7a61_4b54_adc3_ae494d5106ea
 
 [ -d ./$tmpdir ] && rm -rf ./$tmpdir
-[ -f ./live_injection.tar.gz ] && rm -f ./live_injection.tar.gz
 
 mkdir -p ./$tmpdir/$workdir
 
 if [ "$1" = "--live" ]; then
-    # Live directory mode: pack hooks only, sysroot is read from Ventoy USB at boot
-    sysroot_path="${2:-/sysroot}"
-    echo "live directory mode: sysroot at '$sysroot_path' on Ventoy USB"
-    echo "$sysroot_path" > $tmpdir/$workdir/sysroot_path
+    # Usage: sh pack.sh --live <usb_path> [host_dir]
+    #   usb_path: absolute path on USB (e.g. /sysroot/artix)
+    #   host_dir: where to write the archive (e.g. /mnt/ventoy/sysroot/artix)
+    #             defaults to current directory
+    usb_path="${2:-/sysroot}"
+    host_dir="${3:-.}"
+    host_dir=$(cd "$host_dir" 2>/dev/null && pwd || echo "$host_dir")
+
+    echo "live directory mode: sysroot at '$usb_path' on Ventoy USB"
+    echo "$usb_path" > $tmpdir/$workdir/sysroot_path
 else
-    # Classic mode: pack sysroot into archive
+    host_dir="$(pwd)"
     echo "packing sysroot ..."
     tar czf $tmpdir/$workdir/sysroot.tar.gz sysroot
 fi
@@ -30,15 +35,31 @@ cp -a ../internal/distro  ./$workdir/
 cp -a ../internal/hook.sh ./$workdir/
 sed -i 's/\r$//' ./$workdir/hook.sh
 
-echo "packing live_injection ..."
-tar czf ../live_injection.tar.gz $workdir
+if [ "$1" = "--live" ]; then
+    outfile="$host_dir/.live_injection.tar.gz"
+else
+    outfile="$host_dir/live_injection.tar.gz"
+fi
+
+echo "packing archive ..."
+tar czf "$outfile" $workdir
 
 cd ..
 
 rm -rf ./$tmpdir
 
-if [ -f ./live_injection.tar.gz ]; then
-    echo -e "\n\n========== SUCCESS ============\n\n"
+if [ -f "$outfile" ]; then
+    echo ""
+    echo "========== SUCCESS ============"
+    echo "Archive: $outfile"
+    if [ "$1" = "--live" ]; then
+        echo ""
+        echo "ventoy.json:"
+        echo "  \"archive\": \"$usb_path/.live_injection.tar.gz\""
+    fi
+    echo ""
 else
-    echo -e "\n\n========== FAILED ============\n\n"
+    echo ""
+    echo "========== FAILED ============"
+    echo ""
 fi

@@ -8,33 +8,72 @@ In addition to the classic mode (packing sysroot into the archive), this fork su
 
 ### Usage
 
-1. Place your files in a `sysroot/` directory on the Ventoy USB (e.g. `/sysroot/etc/profile.d/my-script.sh`)
-
-2. Pack hooks only (one-time):
-   ```sh
-   sh pack.sh --live /sysroot
+1. Create a sysroot directory on the Ventoy USB, mirroring the root filesystem:
    ```
-   The argument is the path to the sysroot directory on the Ventoy USB partition (default: `/sysroot`).
+   /sysroot/artix/
+     etc/profile.d/my-script.sh
+     usr/local/bin/my-tool.sh
+     root/.zshrc
+   ```
 
-3. Place `live_injection.tar.gz` on the USB and configure `ventoy.json` as usual:
+2. Generate the hooks archive into the sysroot directory (one-time):
+   ```sh
+   sh pack.sh --live /sysroot/artix /mnt/ventoy/sysroot/artix
+   ```
+   - First argument: absolute path on the USB (baked into the archive)
+   - Second argument: host path to write the archive to (default: current directory)
+
+3. Configure `ventoy.json` — the archive lives inside the sysroot directory:
    ```json
    {
        "injection": [
            {
-               "image": "/ISO/your-distro.iso",
-               "archive": "/live_injection.tar.gz"
+               "image": "/ISO/artix-base-openrc.iso",
+               "archive": "/sysroot/artix/.live_injection.tar.gz"
            }
        ]
    }
    ```
 
-4. Edit files directly in the `sysroot/` directory on the USB — changes take effect on next boot without repacking.
+4. Edit files directly in the sysroot directory — changes take effect on next boot.
+
+### Multiple ISOs
+
+Each ISO can have its own sysroot, or share one:
+
+```json
+{
+    "injection": [
+        {
+            "image": "/ISO/artix.iso",
+            "archive": "/sysroot/artix/.live_injection.tar.gz"
+        },
+        {
+            "image": "/ISO/archlinux.iso",
+            "archive": "/sysroot/artix/.live_injection.tar.gz"
+        }
+    ]
+}
+```
+
+Or use `parent` to match all ISOs in a directory:
+
+```json
+{
+    "injection": [
+        {
+            "parent": "/ISO/linux",
+            "archive": "/sysroot/linux/.live_injection.tar.gz"
+        }
+    ]
+}
+```
 
 ### How it works
 
-- `pack.sh --live <path>` creates a minimal archive containing only the hook scripts and a `sysroot_path` file (no `sysroot.tar.gz`)
-- At boot, the hooks detect live directory mode, mount the Ventoy USB partition, and copy files from the specified path into the live OS root
-- Falls back gracefully: if the directory isn't found on any partition, an error is logged
+- `pack.sh --live` creates a minimal archive (~2KB) containing only hook scripts and a `sysroot_path` file
+- At boot, hooks mount the Ventoy USB partition via device mapper and copy files from the sysroot directory into the live OS root
+- Supports exFAT, vfat, ext4, and ext2 partitions (explicit filesystem probing for busybox compatibility)
 
 ### Classic mode
 
