@@ -13,14 +13,22 @@ workdir=live_injection_7ed136ec_7a61_4b54_adc3_ae494d5106ea
 
 mkdir -p ./$tmpdir/$workdir
 
-echo "packing sysroot ..."
-tar czf $tmpdir/$workdir/sysroot.tar.gz sysroot
+if [ "$1" = "--live" ]; then
+    # Live directory mode: pack hooks only, sysroot is read from Ventoy USB at boot
+    sysroot_path="${2:-/sysroot}"
+    echo "live directory mode: sysroot at '$sysroot_path' on Ventoy USB"
+    echo "$sysroot_path" > $tmpdir/$workdir/sysroot_path
+else
+    # Classic mode: pack sysroot into archive
+    echo "packing sysroot ..."
+    tar czf $tmpdir/$workdir/sysroot.tar.gz sysroot
+fi
 
 cd ./$tmpdir
 
 cp -a ../internal/distro  ./$workdir/
 cp -a ../internal/hook.sh ./$workdir/
-dos2unix -q ./$workdir/hook.sh
+sed -i 's/\r$//' ./$workdir/hook.sh
 
 echo "packing live_injection ..."
 tar czf ../live_injection.tar.gz $workdir

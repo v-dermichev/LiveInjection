@@ -9,9 +9,4 @@ echo $* > /$datadir/done
 
 . $datadir/distro/functions.sh
 
-vroot=/sysroot
-
-if [ -d $vroot/etc ]; then
-    chown_for_live "/$datadir/sysroot" $vroot
-    cp -a /$datadir/sysroot/* $vroot/
-fi
+copy_sysroot_to /sysroot

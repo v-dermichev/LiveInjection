@@ -11,23 +11,22 @@ else
     exit 0
 fi
 
-tar -xzf /$datadir/sysroot.tar.gz -C /$datadir/ && rm -f /$datadir/sysroot.tar.gz
-chmod -R 777 /$datadir/sysroot
-
-
-
+if [ -f /$datadir/sysroot.tar.gz ]; then
+    tar -xzf /$datadir/sysroot.tar.gz -C /$datadir/ && rm -f /$datadir/sysroot.tar.gz
+    chmod -R 777 /$datadir/sysroot
+fi
 
 check_possible_os_type() {
     if [ -d /lib/dracut/hooks/pre-pivot ]; then
         echo 'rhel7'; return
     fi
-    
+
     if grep -q 'mount_handler=' /init; then
         if [ -d /hooks ]; then
             echo 'arch'; return
         fi
     fi
-    
+
     if [ -d /scripts ]; then
         if ls -1 /scripts/ | grep -q bottom; then
             echo 'debian'; return
@@ -53,4 +52,3 @@ if [ -f /$datadir/distro/$ostype/hook.sh ]; then
     sh /$datadir/distro/$ostype/hook.sh
     cd $CurDir
 fi
-

@@ -15,10 +15,17 @@ if exist live_injection.tar.gz del /s /Q live_injection.tar.gz >nul
 
 md %tmpdir%\%workdir%\distro
 
-echo packing sysroot ...
-internal\%SevenZCMD% a -ttar -so sysroot.tar sysroot | internal\%SevenZCMD% a -si %tmpdir%\%workdir%\sysroot.tar.gz >nul
-
-
+if "%~1"=="--live" (
+    echo live directory mode: sysroot at '%~2' on Ventoy USB
+    if "%~2"=="" (
+        echo /sysroot> %tmpdir%\%workdir%\sysroot_path
+    ) else (
+        echo %~2> %tmpdir%\%workdir%\sysroot_path
+    )
+) else (
+    echo packing sysroot ...
+    internal\%SevenZCMD% a -ttar -so sysroot.tar sysroot | internal\%SevenZCMD% a -si %tmpdir%\%workdir%\sysroot.tar.gz >nul
+)
 
 cd %tmpdir%
 copy /y ..\internal\hook.sh  %workdir%\  >nul
@@ -26,7 +33,7 @@ xcopy /s /e /y ..\internal\distro  %workdir%\distro\  >nul
 
 echo packing live_injection ...
 ..\internal\%SevenZCMD% a -ttar -so live_injection.tar %workdir% | ..\internal\%SevenZCMD% a -si ..\live_injection.tar.gz >nul
-cd .. 
+cd ..
 
 if exist %tmpdir%\ rd /s /Q %tmpdir%
 
